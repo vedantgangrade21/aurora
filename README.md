@@ -64,7 +64,9 @@ Two things, both local:
   video call with no "now playing" info at all.
 
 Artists credited only in a title ("Song (feat. A & B)") are added to the
-artist line. Nothing leaves your machine except the lyric lookup.
+artist line. Nothing leaves your machine except the lyric lookup: the title,
+artist, album and length go to LRCLIB, and to YouTube Music and NetEase if
+LRCLIB has no synced lyrics.
 
 ## Browsing the lyrics
 
@@ -139,7 +141,7 @@ Reachable with `S`, or from the tray icon.
 | `aurora/media.py` | Reads the current Windows media session (title, artist, cover, timeline) and sends it transport commands |
 | `aurora/volume.py` | Finds the playing app in the Windows volume mixer and sets its level |
 | `aurora/audio.py` | WASAPI loopback capture of your default output, FFT into five bands plus a 64-bin spectrum, with beat detection |
-| `aurora/lyrics.py` | Fetches and parses synced lyrics from LRCLIB, cached to disk |
+| `aurora/lyrics.py` | Finds synced lyrics (LRCLIB, then YouTube Music, then NetEase), cached to disk |
 | `aurora/server.py` | Serves the UI over local HTTP; audio frames go out as binary over a WebSocket at 60 fps, everything else as JSON |
 | `aurora/icon.py` | Draws the app mark and writes the .ico / .png |
 | `aurora/singleton.py` | Brings the running copy forward instead of starting a second |
@@ -194,10 +196,14 @@ far above the running bass average a hit has to sit to count, and
 device. If you changed outputs after starting it, restart Aurora. Settings ->
 Now playing shows which device it grabbed, or the error if it could not.
 
-**No lyrics.** They come from LRCLIB, a free community database, and coverage is
-not universal - especially for very new or very obscure tracks, and for videos
-whose titles are not just the song name. "Re-fetch lyrics for this track" in
-Settings clears the cached miss and tries again.
+**No lyrics.** Aurora tries three free sources in turn - LRCLIB, YouTube
+Music, then NetEase Cloud Music - and uses the first with a synced version.
+Settings -> Lyrics says which one the current track came from. Coverage is
+still not universal, especially for very new or very obscure tracks, and for
+videos whose titles are not just the song name. A miss is retried after a few
+days, or straight away with "Re-fetch lyrics for this track" in Settings. Some
+networks block NetEase; Aurora notices and skips it for a while rather than
+waiting on it every song.
 
 **Lyrics drift.** Use `[` and `]`, or the offset buttons in Settings.
 

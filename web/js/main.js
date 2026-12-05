@@ -19,6 +19,15 @@
     volumeState: $("volumeState"), sources: $("sources")
   };
 
+  // Settings -> Lyrics: say where this track's lyrics came from.
+  function showLyricSource(msg) {
+    var line = $("lyricSource");
+    if (!line) return;
+    if (!msg || msg.kind === "none" || !msg.source) line.textContent = "No lyrics found for this track.";
+    else if (msg.kind === "plain") line.textContent = "This track: " + msg.source + " (not synced).";
+    else line.textContent = "This track: synced lyrics from " + msg.source + ".";
+  }
+
   var viz = new window.AuroraViz(el.fx);
   var ticker = new window.AuroraLyrics({
     scroll: $("lyricScroll"), track: $("lyricTrack"), note: $("lyricNote")
@@ -161,6 +170,7 @@
         if (!currentTrack || msg.track_id === currentTrack.id) {
           ticker.setLyrics(msg, clock.dur);
           el.lyricbox.classList.remove("swap");
+          showLyricSource(msg);
         }
         break;
       case "idle":
@@ -170,6 +180,7 @@
         el.idle.hidden = false;
         el.stage.classList.add("busy");
         ticker.clear();
+        $("lyricSource").textContent = "No lyrics loaded.";
         break;
       case "status": onStatus(msg); break;
       case "sessions": sessions = msg.sessions || []; renderSources(); break;

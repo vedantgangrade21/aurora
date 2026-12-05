@@ -6,6 +6,8 @@ pystray
 pillow
 websockets
 requests
+# Synced lyrics from YouTube Music when LRCLIB has none (no account needed).
+ytmusicapi>=1.10
 pycaw
 # Now-playing info from Windows' media sessions (any player, no account).
 # winrt-runtime 4.2.1 is blocked by Windows Smart App Control on some PCs.
