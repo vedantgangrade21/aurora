@@ -210,6 +210,13 @@ def _client():
     return _ytm
 
 
+def drop_client():
+    """Start the next search with a new YouTube Music client."""
+    global _ytm
+    with _ytm_lock:
+        _ytm = None
+
+
 def ytm_songs(q: dict, limit: int = 10) -> list[tuple[float, dict]]:
     """YouTube Music song results that are this track, closest first, as
     (cost, result) pairs. Shared by the lyrics and artist-credit lookups."""

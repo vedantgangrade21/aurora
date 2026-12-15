@@ -13,12 +13,27 @@ from . import lyrics
 # Listings whose match is this much worse than the best one are left out.
 MAX_EXTRA_COST = 3.0
 
+# Now and then YouTube Music answers with the songs' upload channels
+# ("Queen - Topic") instead of their credits, and such an answer leaves out
+# the featured artists.
+_TOPIC = re.compile(r"\s*-\s*Topic$", re.I)
+
 _lock = threading.Lock()
 _memo: dict[tuple, str] = {}
 
 
 def _squash(name: str) -> str:
     return re.sub(r"\W+", "", lyrics._fold(name))
+
+
+def _names(song: dict) -> list[str]:
+    """A listing's artists, without any " - Topic" channel suffix."""
+    return [_TOPIC.sub("", a.get("name") or "").strip() for a in song.get("artists") or []]
+
+
+def _channel_answer(scored: list) -> bool:
+    return any(_TOPIC.search(a.get("name") or "")
+               for _, song in scored for a in song.get("artists") or [])
 
 
 def lookup(track: dict) -> str:
@@ -37,8 +52,22 @@ def lookup(track: dict) -> str:
 
     q = lyrics._query(track)
     names: list[str] = []
+    complete = True
     if q["title"] and q["artists"]:
         scored = lyrics.ytm_songs(q)
+        if _channel_answer(scored):
+            # Ask once more, as a new visitor; if the answer is still channels,
+            # use it for now but look again next time the song plays.
+            lyrics.drop_client()
+            scored = lyrics.ytm_songs(q)
+            complete = not _channel_answer(scored)
+        # Only listings that credit an artist the player reported, by exactly
+        # that name: a tribute act whose name merely contains it ("QUEENWAYS"
+        # for "Queen") is a different artist.
+        reported = {_squash(a) for a in q["artists"] + q["artist"].split(", ") + [q["artist"]]}
+        reported.discard("")
+        scored = [(cost, song) for cost, song in scored
+                  if any(_squash(n) in reported for n in _names(song))]
         if scored:
             best = scored[0][0]
             seen = set()
@@ -49,8 +78,7 @@ def lookup(track: dict) -> str:
                 # look alike: trust only the closest listing then.
                 if names and not q["duration_s"]:
                     break
-                for artist in song.get("artists") or []:
-                    name = (artist.get("name") or "").strip()
+                for name in _names(song):
                     if name and name.casefold() not in seen:
                         seen.add(name.casefold())
                         names.append(name)
@@ -66,8 +94,9 @@ def lookup(track: dict) -> str:
                 have.append(r)
 
     result = ", ".join(names)
-    with _lock:
-        if len(_memo) > 500:
-            _memo.clear()
-        _memo[key] = result
+    if complete:
+        with _lock:
+            if len(_memo) > 500:
+                _memo.clear()
+            _memo[key] = result
     return result

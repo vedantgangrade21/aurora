@@ -66,7 +66,9 @@ Two things, both local:
 Most players only tell Windows the main artist, so Aurora looks the song up
 on YouTube Music and shows every artist credited on it - featured artists
 included, even when the title does not mention them. The full line appears a
-moment after the song starts.
+moment after the song starts. Only listings that credit the artist your player
+reported, by that exact name, count, so a tribute act such as "QUEENWAYS" is
+never added to a Queen song.
 
 Nothing leaves your machine except these lookups: the title, artist, album and
 length go to YouTube Music for the credits, and to LRCLIB (then YouTube Music
