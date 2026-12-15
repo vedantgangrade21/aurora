@@ -63,10 +63,14 @@ Two things, both local:
   device, so the background reacts to anything you can hear - even a game or a
   video call with no "now playing" info at all.
 
-Artists credited only in a title ("Song (feat. A & B)") are added to the
-artist line. Nothing leaves your machine except the lyric lookup: the title,
-artist, album and length go to LRCLIB, and to YouTube Music and NetEase if
-LRCLIB has no synced lyrics.
+Most players only tell Windows the main artist, so Aurora looks the song up
+on YouTube Music and shows every artist credited on it - featured artists
+included, even when the title does not mention them. The full line appears a
+moment after the song starts.
+
+Nothing leaves your machine except these lookups: the title, artist, album and
+length go to YouTube Music for the credits, and to LRCLIB (then YouTube Music
+and NetEase, if LRCLIB has no synced version) for the lyrics.
 
 ## Browsing the lyrics
 
@@ -139,6 +143,7 @@ Reachable with `S`, or from the tray icon.
 | Piece | What it does |
 | --- | --- |
 | `aurora/media.py` | Reads the current Windows media session (title, artist, cover, timeline) and sends it transport commands |
+| `aurora/credits.py` | Looks up the song's full artist credits on YouTube Music |
 | `aurora/volume.py` | Finds the playing app in the Windows volume mixer and sets its level |
 | `aurora/audio.py` | WASAPI loopback capture of your default output, FFT into five bands plus a 64-bin spectrum, with beat detection |
 | `aurora/lyrics.py` | Finds synced lyrics (LRCLIB, then YouTube Music, then NetEase), cached to disk |

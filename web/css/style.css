@@ -591,3 +591,7 @@ kbd{
   #stage[data-layout="split"] #lyricbox{height:clamp(140px,26vh,260px);--lyric-align:center}
   #stage[data-layout="split"] #info{align-items:center;text-align:center}
 }
+
+/* The artist line, when the full credits arrive after the song starts. */
+#artist.refresh { animation: artist-refresh 0.6s ease; }
+@keyframes artist-refresh { from { opacity: 0; } }

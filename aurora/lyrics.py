@@ -202,30 +202,44 @@ class _TimeoutSession(requests.Session):
         return super().request(*args, **kwargs)
 
 
-def _ytmusic(q: dict) -> dict | None:
+def _client():
+    """The shared YouTube Music client. Call with _ytm_lock held."""
     global _ytm
-    if YTMusic is None:
-        return None
+    if _ytm is None:
+        _ytm = YTMusic(requests_session=_TimeoutSession())
+    return _ytm
+
+
+def ytm_songs(q: dict, limit: int = 10) -> list[tuple[float, dict]]:
+    """YouTube Music song results that are this track, closest first, as
+    (cost, result) pairs. Shared by the lyrics and artist-credit lookups."""
+    if YTMusic is None or not q["title"]:
+        return []
+    query = f"{bare_title(q['title'])} {q['primary']}".strip()
     with _ytm_lock:
-        if _ytm is None:
-            _ytm = YTMusic(requests_session=_TimeoutSession())
-        query = f"{bare_title(q['title'])} {q['primary']}".strip()
-        results = _ytm.search(query, filter="songs", limit=10)
-        scored = []
-        for r in results:
-            if not r.get("videoId"):
-                continue
-            cost = _match_cost(q, r.get("title") or "", [a.get("name") or "" for a in r.get("artists") or []],
-                               float(r.get("duration_seconds") or 0))
-            if cost is not None:
-                scored.append((cost, r))
-        if not scored:
-            return None
-        best = min(scored, key=lambda pair: pair[0])[1]
-        browse_id = _ytm.get_watch_playlist(best["videoId"], limit=1).get("lyrics")
+        results = _client().search(query, filter="songs", limit=limit)
+    scored = []
+    for r in results:
+        if not r.get("videoId"):
+            continue
+        cost = _match_cost(q, r.get("title") or "", [a.get("name") or "" for a in r.get("artists") or []],
+                           float(r.get("duration_seconds") or 0))
+        if cost is not None:
+            scored.append((cost, r))
+    return sorted(scored, key=lambda pair: pair[0])
+
+
+def _ytmusic(q: dict) -> dict | None:
+    scored = ytm_songs(q)
+    if not scored:
+        return None
+    best = scored[0][1]
+    with _ytm_lock:
+        client = _client()
+        browse_id = client.get_watch_playlist(best["videoId"], limit=1).get("lyrics")
         if not browse_id:
             return None
-        got = _ytm.get_lyrics(browse_id, timestamps=True) or {}
+        got = client.get_lyrics(browse_id, timestamps=True) or {}
     body = got.get("lyrics")
     if got.get("hasTimestamps") and isinstance(body, list):
         lines = []

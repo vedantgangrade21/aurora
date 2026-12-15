@@ -382,8 +382,18 @@
       // Same song. Players sometimes hand over the artwork a moment after
       // the title, so swap the cover in place without a full transition.
       var lateArt = t.art && t.art !== currentTrack.art;
-      currentTrack = t;
+      var newArtist = (t.artist || "") !== (currentTrack.artist || "");
+      // Update in place: a cover transition still in flight reads this object.
+      Object.assign(currentTrack, t);
       if (lateArt) swapArt(t.art);
+      // The full artist credits are looked up after the song starts.
+      if (newArtist) {
+        el.artist.textContent = t.artist || "";
+        el.artist.title = t.artist || "";
+        el.artist.classList.remove("refresh");
+        void el.artist.offsetWidth;
+        el.artist.classList.add("refresh");
+      }
       return;
     }
     var first = !currentTrack;

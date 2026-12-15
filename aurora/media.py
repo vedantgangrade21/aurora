@@ -11,7 +11,6 @@ All WinRT work happens on one background thread with its own asyncio loop.
 import asyncio
 import datetime
 import hashlib
-import re
 import threading
 import time
 
@@ -27,40 +26,6 @@ PLAYING = 4
 # AppUserModelIDs that do not say which program they belong to.
 FRIENDLY = {"308046b0af4a39cb": "Firefox", "msedge": "Edge", "chrome": "Chrome"}
 EXE = {"308046b0af4a39cb": "firefox.exe", "msedge": "msedge.exe", "chrome": "chrome.exe"}
-
-
-# ---- artist credits --------------------------------------------------------
-
-# "Song (feat. A & B)", "Song [with A, B and C]", "Song - feat. A"
-_FEAT = re.compile(r"[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]"
-                   r"|\s-\s(?:feat\.?|ft\.?|featuring)\s+(.+)$", re.I)
-_SPLIT = re.compile(r"\s*(?:,|&|(?<=\s)(?:and|x)(?=\s))\s*", re.I)
-# A listed name is only taken out of the title when it is a whole entry
-# between separators, never part of a longer name.
-_ALONE_L = r"(?:^|(?<=[,&])|(?<=\sand\s)|(?<=\sx\s))\s*"
-_ALONE_R = r"\s*(?=$|[,&]|\s(?:and|x)\s)"
-
-
-def credit_artists(artist: str, title: str) -> str:
-    """Every credited artist: the ones Windows reports, plus anyone credited
-    only in the title, in order and without repeats."""
-    names = [n.strip() for n in (artist or "").split(", ") if n.strip()]
-    extra = []
-    for m in _FEAT.finditer(title or ""):
-        text = (m.group(1) or m.group(2) or "").strip()
-        # Take out names already listed first, so one containing a separator
-        # ("Tyler, The Creator") is not split into fake artists.
-        for known in sorted(names + [artist or ""], key=len, reverse=True):
-            if known:
-                text = re.sub(_ALONE_L + re.escape(known) + _ALONE_R, ",", text, flags=re.I)
-        extra += _SPLIT.split(text)
-    out, seen = [], set()
-    for name in names + extra:
-        name = name.strip()
-        if name and name.casefold() not in seen:
-            seen.add(name.casefold())
-            out.append(name)
-    return ", ".join(out)
 
 
 # ---- app identity ------------------------------------------------------------
@@ -266,7 +231,9 @@ class MediaWatcher:
         self.on_change({
             "id": hashlib.sha1("|".join(key).encode("utf-8")).hexdigest()[:16],
             "title": title,
-            "artist": credit_artists(props.artist or "", title),
+            # Usually just the main artist: app.py looks up the full
+            # credits (aurora/credits.py) once the track is known.
+            "artist": (props.artist or "").strip(),
             "album": props.album_title or "",
             "art": self._art,
             "duration_ms": int(end * 1000),

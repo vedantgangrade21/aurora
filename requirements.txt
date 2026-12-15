@@ -10,8 +10,9 @@ requests
 ytmusicapi>=1.10
 pycaw
 # Now-playing info from Windows' media sessions (any player, no account).
-# winrt-runtime 4.2.1 is blocked by Windows Smart App Control on some PCs.
-winrt-runtime==4.2.0
+# winrt-runtime 4.2.0 and 4.2.1 are blocked by Windows Smart App Control on
+# some PCs (4.2.0 since late 2026); 4.1.0 still loads.
+winrt-runtime==4.1.0
 winrt-Windows.Foundation==4!10.0.28000.2957
 winrt-Windows.Foundation.Collections==4!10.0.28000.2957
 winrt-Windows.Media.Control==4!10.0.28000.2957

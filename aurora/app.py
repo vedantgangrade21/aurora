@@ -7,7 +7,7 @@ from pathlib import Path
 
 import webview
 
-from . import config, icon as icon_mod, lyrics as lyrics_mod
+from . import config, credits as credits_mod, icon as icon_mod, lyrics as lyrics_mod
 from .audio import AudioEngine
 from .media import MediaWatcher
 from .server import AuroraServer
@@ -69,6 +69,8 @@ class Aurora:
         self._stop = threading.Event()
         self._quitting = False
         self._lyrics_token = 0
+        # Full artist credits by track id, looked up after the track starts.
+        self._credits: dict[str, str] = {}
 
     # ---- setup --------------------------------------------------------
 
@@ -185,6 +187,9 @@ class Aurora:
             return
 
         self.volume.follow(track.get("app_exe") or "")
+        full = self._credits.get(track["id"])
+        if full:
+            track["artist"] = full
         previous = self.track
         self.track = track
         if previous is None or track["id"] != previous.get("id"):
@@ -192,6 +197,8 @@ class Aurora:
             self._last_tick = None
             self.server.broadcast({"type": "track", "track": track})
             self._load_lyrics(track)
+            if not full:
+                self._load_credits(track)
         elif track.get("art") != previous.get("art"):
             # Same song, but the artwork arrived late or was replaced.
             self.server.broadcast({"type": "track", "track": track})
@@ -238,6 +245,27 @@ class Aurora:
             self._last_tick = msg
             self._last_tick_at = now
             self.server.broadcast(msg)
+
+    def _load_credits(self, track: dict):
+        """Swap in the song's full artist list once it has been looked up."""
+        reported = track.get("artist") or ""
+
+        def work():
+            try:
+                full = credits_mod.lookup(dict(track, artist=reported))
+            except Exception:
+                return   # offline or blocked: keep what the player reported
+            if not full or full == reported:
+                return
+            if len(self._credits) > 500:
+                self._credits.clear()
+            self._credits[track["id"]] = full
+            current = self.track
+            if current is not None and current.get("id") == track["id"]:
+                current["artist"] = full
+                self.server.broadcast({"type": "track", "track": dict(current)})
+
+        threading.Thread(target=work, daemon=True, name="credits").start()
 
     def _load_lyrics(self, track: dict):
         self._lyrics_token += 1
